@@ -1,0 +1,90 @@
+.login-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 20px;
+}
+
+.login-card {
+  background: white;
+  border-radius: 12px;
+  padding: 40px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.login-header h1 {
+  color: var(--primary-color);
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.login-header p {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.login-form {
+  margin-bottom: 24px;
+}
+
+.login-divider {
+  text-align: center;
+  margin: 24px 0;
+  color: #9ca3af;
+  font-size: 14px;
+  position: relative;
+}
+
+.login-divider span {
+  background: white;
+  padding: 0 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.btn-full {
+  width: 100%;
+}
+
+.demo-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.credentials-info {
+  background-color: var(--light-bg);
+  border-radius: 8px;
+  padding: 16px;
+  border-left: 4px solid var(--primary-color);
+}
+
+.credentials-info h3 {
+  font-size: 14px;
+  margin-bottom: 12px;
+  color: var(--dark-text);
+}
+
+.cred-item {
+  font-size: 13px;
+  margin-bottom: 8px;
+  color: #6b7280;
+}
+
+.cred-item strong {
+  color: var(--dark-text);
+}
+
+.alert {
+  margin-bottom: 16px;
+}
