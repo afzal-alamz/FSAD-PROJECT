@@ -17,7 +17,7 @@ interface ProjectDetailProps {
 }
 
 export default function ProjectDetail({ user, onLogout }: ProjectDetailProps) {
-  const { id } = useParams()
+  const { id: _id } = useParams()
   const navigate = useNavigate()
 
   const [project] = useState({
