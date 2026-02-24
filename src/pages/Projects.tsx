@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Header from '../components/Header'
 import Sidebar from '../components/Sidebar'
 import './Projects.css'
@@ -15,57 +15,196 @@ interface ProjectsProps {
   onLogout: () => void
 }
 
-export default function Projects({ user, onLogout }: ProjectsProps) {
-  const [projects] = useState([
-    {
-      id: 1,
-      name: 'AI in Climate Science',
-      description: 'Machine learning models for climate prediction',
-      lead: 'Dr. Sarah Smith',
-      members: 12,
-      status: 'Active',
-      startDate: '2025-09-01',
-      endDate: '2026-08-31',
-      progress: 65,
-    },
-    {
-      id: 2,
-      name: 'Quantum Computing Applications',
-      description: 'Exploring quantum algorithms for drug discovery',
-      lead: 'Dr. John Johnson',
-      members: 8,
-      status: 'Active',
-      startDate: '2025-10-15',
-      endDate: '2026-09-30',
-      progress: 40,
-    },
-    {
-      id: 3,
-      name: 'Genomic Analysis Framework',
-      description: 'Advanced tools for genomic data analysis',
-      lead: 'Dr. Emily Williams',
-      members: 15,
-      status: 'Planning',
-      startDate: '2026-02-01',
-      endDate: '2027-01-31',
-      progress: 15,
-    },
-    {
-      id: 4,
-      name: 'Deep Learning in Medical Imaging',
-      description: 'Neural networks for disease detection',
-      lead: 'Dr. Michael Brown',
-      members: 10,
-      status: 'Active',
-      startDate: '2025-08-01',
-      endDate: '2026-07-31',
-      progress: 75,
-    },
-  ])
+interface Project {
+  id: number
+  name: string
+  description: string
+  lead: string
+  members: number
+  status: string
+  startDate: string
+  endDate: string
+  progress: number
+}
 
+const defaultProjects: Project[] = [
+  {
+    id: 1,
+    name: 'AI in Climate Science',
+    description: 'Machine learning models for climate prediction',
+    lead: 'Dr. Sarah Smith',
+    members: 12,
+    status: 'Active',
+    startDate: '2025-09-01',
+    endDate: '2026-08-31',
+    progress: 65,
+  },
+  {
+    id: 2,
+    name: 'Quantum Computing Applications',
+    description: 'Exploring quantum algorithms for drug discovery',
+    lead: 'Dr. John Johnson',
+    members: 8,
+    status: 'Active',
+    startDate: '2025-10-15',
+    endDate: '2026-09-30',
+    progress: 40,
+  },
+  {
+    id: 3,
+    name: 'Genomic Analysis Framework',
+    description: 'Advanced tools for genomic data analysis',
+    lead: 'Dr. Emily Williams',
+    members: 15,
+    status: 'Planning',
+    startDate: '2026-02-01',
+    endDate: '2027-01-31',
+    progress: 15,
+  },
+  {
+    id: 4,
+    name: 'Deep Learning in Medical Imaging',
+    description: 'Neural networks for disease detection',
+    lead: 'Dr. Michael Brown',
+    members: 10,
+    status: 'Active',
+    startDate: '2025-08-01',
+    endDate: '2026-07-31',
+    progress: 75,
+  },
+]
+
+export default function Projects({ user, onLogout }: ProjectsProps) {
+  const [projects, setProjects] = useState<Project[]>([])
   const [filterStatus, setFilterStatus] = useState('All')
   const [searchTerm, setSearchTerm] = useState('')
   const [showCreateModal, setShowCreateModal] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editingProjectId, setEditingProjectId] = useState<number | null>(null)
+  
+  // Form state
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    lead: '',
+    startDate: '',
+    endDate: '',
+  })
+
+  // Load projects from localStorage on mount
+  useEffect(() => {
+    const savedProjects = localStorage.getItem('projects')
+    if (savedProjects) {
+      setProjects(JSON.parse(savedProjects))
+    } else {
+      // Initialize with default projects
+      localStorage.setItem('projects', JSON.stringify(defaultProjects))
+      setProjects(defaultProjects)
+    }
+  }, [])
+
+  // Handle form input changes
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    })
+  }
+
+  // Handle project creation or update
+  const handleCreateProject = () => {
+    if (!formData.name || !formData.description || !formData.lead || !formData.startDate || !formData.endDate) {
+      alert('Please fill in all required fields')
+      return
+    }
+
+    if (isEditing && editingProjectId) {
+      // Update existing project
+      const updatedProjects = projects.map(project => 
+        project.id === editingProjectId
+          ? {
+              ...project,
+              name: formData.name,
+              description: formData.description,
+              lead: formData.lead,
+              startDate: formData.startDate,
+              endDate: formData.endDate,
+            }
+          : project
+      )
+      setProjects(updatedProjects)
+      localStorage.setItem('projects', JSON.stringify(updatedProjects))
+      alert('Project updated successfully!')
+    } else {
+      // Create new project
+      const newProject: Project = {
+        id: Date.now(), // Use timestamp as unique ID
+        name: formData.name,
+        description: formData.description,
+        lead: formData.lead,
+        members: 1, // Default to 1 (the lead)
+        status: 'Planning', // Default status
+        startDate: formData.startDate,
+        endDate: formData.endDate,
+        progress: 0, // Default progress
+      }
+
+      const updatedProjects = [...projects, newProject]
+      setProjects(updatedProjects)
+      localStorage.setItem('projects', JSON.stringify(updatedProjects))
+      alert('Project created successfully!')
+    }
+
+    // Reset form and close modal
+    setFormData({
+      name: '',
+      description: '',
+      lead: '',
+      startDate: '',
+      endDate: '',
+    })
+    setShowCreateModal(false)
+    setIsEditing(false)
+    setEditingProjectId(null)
+  }
+
+  // Handle edit button click
+  const handleEditProject = (project: Project) => {
+    setFormData({
+      name: project.name,
+      description: project.description,
+      lead: project.lead,
+      startDate: project.startDate,
+      endDate: project.endDate,
+    })
+    setEditingProjectId(project.id)
+    setIsEditing(true)
+    setShowCreateModal(true)
+  }
+
+  // Handle delete button click
+  const handleDeleteProject = (projectId: number) => {
+    if (window.confirm('Are you sure you want to delete this project?')) {
+      const updatedProjects = projects.filter(project => project.id !== projectId)
+      setProjects(updatedProjects)
+      localStorage.setItem('projects', JSON.stringify(updatedProjects))
+      alert('Project deleted successfully!')
+    }
+  }
+
+  // Handle modal close
+  const handleCloseModal = () => {
+    setShowCreateModal(false)
+    setIsEditing(false)
+    setEditingProjectId(null)
+    setFormData({
+      name: '',
+      description: '',
+      lead: '',
+      startDate: '',
+      endDate: '',
+    })
+  }
 
   const filteredProjects = projects.filter((project) => {
     const matchStatus = filterStatus === 'All' || project.status === filterStatus
@@ -167,8 +306,19 @@ export default function Projects({ user, onLogout }: ProjectsProps) {
                   </a>
                   {user.role === 'admin' && (
                     <>
-                      <button className="btn btn-outline btn-small">Edit</button>
-                      <button className="btn btn-outline btn-small">Delete</button>
+                      <button 
+                        className="btn btn-outline btn-small" 
+                        onClick={() => handleEditProject(project)}
+                      >
+                        Edit
+                      </button>
+                      <button 
+                        className="btn btn-outline btn-small" 
+                        onClick={() => handleDeleteProject(project.id)}
+                        style={{ color: '#dc2626' }}
+                      >
+                        Delete
+                      </button>
                     </>
                   )}
                 </div>
@@ -186,34 +336,69 @@ export default function Projects({ user, onLogout }: ProjectsProps) {
         </div>
       </div>
 
-      {/* Create Project Modal */}
+      {/* Create/Edit Project Modal */}
       {showCreateModal && (
-        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
+        <div className="modal-overlay" onClick={handleCloseModal}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">Create New Project</div>
+            <div className="modal-header">{isEditing ? 'Edit Project' : 'Create New Project'}</div>
             <div className="form-group">
               <label className="form-label">Project Name</label>
-              <input type="text" className="form-input" placeholder="Enter project name" />
+              <input 
+                type="text" 
+                name="name"
+                className="form-input" 
+                placeholder="Enter project name"
+                value={formData.name}
+                onChange={handleInputChange}
+              />
             </div>
             <div className="form-group">
               <label className="form-label">Description</label>
-              <textarea className="form-input" rows={3} placeholder="Project description..."></textarea>
+              <textarea 
+                name="description"
+                className="form-input" 
+                rows={3} 
+                placeholder="Project description..."
+                value={formData.description}
+                onChange={handleInputChange}
+              ></textarea>
             </div>
             <div className="form-group">
               <label className="form-label">Lead Researcher</label>
-              <input type="text" className="form-input" placeholder="Select researcher" />
+              <input 
+                type="text" 
+                name="lead"
+                className="form-input" 
+                placeholder="Select researcher"
+                value={formData.lead}
+                onChange={handleInputChange}
+              />
             </div>
             <div className="form-group">
               <label className="form-label">Start Date</label>
-              <input type="date" className="form-input" />
+              <input 
+                type="date" 
+                name="startDate"
+                className="form-input"
+                value={formData.startDate}
+                onChange={handleInputChange}
+              />
             </div>
             <div className="form-group">
               <label className="form-label">End Date</label>
-              <input type="date" className="form-input" />
+              <input 
+                type="date" 
+                name="endDate"
+                className="form-input"
+                value={formData.endDate}
+                onChange={handleInputChange}
+              />
             </div>
             <div className="modal-footer">
-              <button className="btn btn-outline" onClick={() => setShowCreateModal(false)}>Cancel</button>
-              <button className="btn btn-primary">Create Project</button>
+              <button className="btn btn-outline" onClick={handleCloseModal}>Cancel</button>
+              <button className="btn btn-primary" onClick={handleCreateProject}>
+                {isEditing ? 'Update Project' : 'Create Project'}
+              </button>
             </div>
           </div>
         </div>

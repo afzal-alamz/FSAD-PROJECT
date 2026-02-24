@@ -23,11 +23,16 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false)
   const [showSettingsModal, setShowSettingsModal] = useState(false)
   const [registeredUsers, setRegisteredUsers] = useState<any[]>([])
-  const [projects] = useState([
-    { id: 1, name: 'AI in Climate Science', lead: 'Dr. Smith', members: 12, status: 'Active' },
-    { id: 2, name: 'Quantum Computing Applications', lead: 'Dr. Johnson', members: 8, status: 'Active' },
-    { id: 3, name: 'Genomic Analysis Framework', lead: 'Dr. Williams', members: 15, status: 'Planning' },
-  ])
+  const [projects, setProjects] = useState<any[]>([])
+  
+  // Form state for project creation
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    lead: '',
+    startDate: '',
+    endDate: '',
+  })
 
   const [statistics, setStatistics] = useState({
     projects: 24,
@@ -36,17 +41,67 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
     activeCollaborations: 89,
   })
 
-  // Load registered users
+  // Load registered users and projects
   useEffect(() => {
     const users = JSON.parse(localStorage.getItem('registeredUsers') || '[]')
     setRegisteredUsers(users)
     
-    // Update statistics with actual user count
+    // Load projects from localStorage
+    const savedProjects = JSON.parse(localStorage.getItem('projects') || '[]')
+    setProjects(savedProjects.slice(0, 3)) // Show only first 3 for dashboard
+    
+    // Update statistics with actual counts
     setStatistics(prev => ({
       ...prev,
+      projects: savedProjects.length,
       researchers: users.filter((u: any) => u.role === 'researcher').length + 156 // Add base count
     }))
   }, [])
+
+  // Handle form input changes
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    })
+  }
+
+  // Handle project creation
+  const handleCreateProject = () => {
+    if (!formData.name || !formData.description || !formData.lead || !formData.startDate || !formData.endDate) {
+      alert('Please fill in all required fields')
+      return
+    }
+
+    const savedProjects = JSON.parse(localStorage.getItem('projects') || '[]')
+    const newProject = {
+      id: Date.now(),
+      name: formData.name,
+      description: formData.description,
+      lead: formData.lead,
+      members: 1,
+      status: 'Planning',
+      startDate: formData.startDate,
+      endDate: formData.endDate,
+      progress: 0,
+    }
+
+    const updatedProjects = [...savedProjects, newProject]
+    localStorage.setItem('projects', JSON.stringify(updatedProjects))
+    setProjects(updatedProjects.slice(0, 3))
+    setStatistics(prev => ({ ...prev, projects: updatedProjects.length }))
+
+    // Reset form and close modal
+    setFormData({
+      name: '',
+      description: '',
+      lead: '',
+      startDate: '',
+      endDate: '',
+    })
+    setShowCreateModal(false)
+    alert('Project created successfully!')
+  }
 
   // Get newly registered users (last 7 days)
   const getNewUsers = () => {
@@ -270,19 +325,60 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
             <div className="modal-header">Create New Project</div>
             <div className="form-group">
               <label className="form-label">Project Name</label>
-              <input type="text" className="form-input" placeholder="Enter project name" />
+              <input 
+                type="text" 
+                name="name"
+                className="form-input" 
+                placeholder="Enter project name"
+                value={formData.name}
+                onChange={handleInputChange}
+              />
             </div>
             <div className="form-group">
               <label className="form-label">Description</label>
-              <textarea className="form-input" rows={3} placeholder="Project description..."></textarea>
+              <textarea 
+                name="description"
+                className="form-input" 
+                rows={3} 
+                placeholder="Project description..."
+                value={formData.description}
+                onChange={handleInputChange}
+              ></textarea>
             </div>
             <div className="form-group">
               <label className="form-label">Lead Researcher</label>
-              <input type="text" className="form-input" placeholder="Select researcher" />
+              <input 
+                type="text" 
+                name="lead"
+                className="form-input" 
+                placeholder="Select researcher"
+                value={formData.lead}
+                onChange={handleInputChange}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Start Date</label>
+              <input 
+                type="date" 
+                name="startDate"
+                className="form-input"
+                value={formData.startDate}
+                onChange={handleInputChange}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">End Date</label>
+              <input 
+                type="date" 
+                name="endDate"
+                className="form-input"
+                value={formData.endDate}
+                onChange={handleInputChange}
+              />
             </div>
             <div className="modal-footer">
               <button className="btn btn-outline" onClick={() => setShowCreateModal(false)}>Cancel</button>
-              <button className="btn btn-primary">Create Project</button>
+              <button className="btn btn-primary" onClick={handleCreateProject}>Create Project</button>
             </div>
           </div>
         </div>

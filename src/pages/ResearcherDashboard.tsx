@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Header from '../components/Header'
 import Sidebar from '../components/Sidebar'
 import './Dashboard.css'
@@ -16,26 +16,51 @@ interface ResearcherDashboardProps {
 }
 
 export default function ResearcherDashboard({ user, onLogout }: ResearcherDashboardProps) {
-  const [myProjects] = useState([
-    {
-      id: 1,
-      name: 'AI in Climate Science',
-      lead: 'Dr. Smith',
-      role: 'Co-researcher',
-      progress: 65,
-      status: 'Active',
-      dueDate: '2026-06-30'
-    },
-    {
-      id: 2,
-      name: 'Quantum Computing Applications',
-      lead: 'Dr. Johnson',
-      role: 'Data Analyst',
-      progress: 40,
-      status: 'Active',
-      dueDate: '2026-08-15'
-    },
-  ])
+  const [myProjects, setMyProjects] = useState<any[]>([])
+
+  // Load projects from localStorage
+  useEffect(() => {
+    const savedProjects = JSON.parse(localStorage.getItem('projects') || '[]')
+    // Filter to show active projects and limit to first 4
+    const activeProjects = savedProjects
+      .filter((p: any) => p.status === 'Active' || p.status === 'Planning')
+      .slice(0, 4)
+      .map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        lead: p.lead,
+        role: 'Team Member',
+        progress: p.progress,
+        status: p.status,
+        dueDate: p.endDate
+      }))
+    
+    // If no projects, use default
+    if (activeProjects.length === 0) {
+      setMyProjects([
+        {
+          id: 1,
+          name: 'AI in Climate Science',
+          lead: 'Dr. Smith',
+          role: 'Co-researcher',
+          progress: 65,
+          status: 'Active',
+          dueDate: '2026-06-30'
+        },
+        {
+          id: 2,
+          name: 'Quantum Computing Applications',
+          lead: 'Dr. Johnson',
+          role: 'Data Analyst',
+          progress: 40,
+          status: 'Active',
+          dueDate: '2026-08-15'
+        },
+      ])
+    } else {
+      setMyProjects(activeProjects)
+    }
+  }, [])
 
   const [upcomingMilestones] = useState([
     { id: 1, project: 'AI in Climate Science', title: 'Initial Data Collection', dueDate: '2026-03-15', status: 'pending' },
