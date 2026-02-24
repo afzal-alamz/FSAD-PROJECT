@@ -123,14 +123,14 @@ export default function Register() {
       // Get existing users
       const existingUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]')
       
-      // Add new user with pending status (requires admin approval)
+      // Add new user with active status (no admin approval required)
       const newUser = {
         id: Date.now().toString(),
         name: formData.name,
         email: formData.email,
         password: formData.password,
         role: formData.role,
-        status: 'pending',
+        status: 'active',
         registeredAt: new Date().toLocaleString()
       }
       
@@ -138,7 +138,7 @@ export default function Register() {
       localStorage.setItem('registeredUsers', JSON.stringify(existingUsers))
       
       setIsLoading(false)
-      alert('Registration submitted! Your account is pending admin approval. You will be able to login once approved.')
+      alert('Registration successful! You can now login with your credentials.')
       navigate('/login')
     }, 500)
   }

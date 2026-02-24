@@ -43,19 +43,6 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       )
       
       if (user) {
-        // Check if registered user is approved (mock users don't need approval)
-        const isRegisteredUser = registeredUsers.some((u: any) => u.email.toLowerCase() === email.toLowerCase())
-        if (isRegisteredUser && user.status === 'pending') {
-          setError('Your account is pending admin approval. Please wait for approval before logging in.')
-          setIsLoading(false)
-          return
-        }
-        if (isRegisteredUser && user.status === 'rejected') {
-          setError('Your account registration was rejected. Please contact the administrator.')
-          setIsLoading(false)
-          return
-        }
-        
         const { password, ...userData } = user
         onLoginSuccess(userData as User)
       } else {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Header from '../components/Header'
 import Sidebar from '../components/Sidebar'
@@ -29,7 +29,7 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
     { id: 3, name: 'Genomic Analysis Framework', lead: 'Dr. Williams', members: 15, status: 'Planning' },
   ])
 
-  const [statistics] = useState({
+  const [statistics, setStatistics] = useState({
     projects: 24,
     researchers: 156,
     documents: 842,
@@ -37,33 +37,29 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
   })
 
   // Load registered users
-  useState(() => {
+  useEffect(() => {
     const users = JSON.parse(localStorage.getItem('registeredUsers') || '[]')
     setRegisteredUsers(users)
-  })
+    
+    // Update statistics with actual user count
+    setStatistics(prev => ({
+      ...prev,
+      researchers: users.filter((u: any) => u.role === 'researcher').length + 156 // Add base count
+    }))
+  }, [])
 
-  const handleApproveUser = (userId: string) => {
-    const users = JSON.parse(localStorage.getItem('registeredUsers') || '[]')
-    const updatedUsers = users.map((u: any) => 
-      u.id === userId ? { ...u, status: 'approved' } : u
-    )
-    localStorage.setItem('registeredUsers', JSON.stringify(updatedUsers))
-    setRegisteredUsers(updatedUsers)
-    alert('User approved successfully!')
+  // Get newly registered users (last 7 days)
+  const getNewUsers = () => {
+    const sevenDaysAgo = new Date()
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
+    
+    return registeredUsers.filter(u => {
+      const registeredDate = new Date(u.registeredAt)
+      return registeredDate >= sevenDaysAgo
+    })
   }
 
-  const handleRejectUser = (userId: string) => {
-    const users = JSON.parse(localStorage.getItem('registeredUsers') || '[]')
-    const updatedUsers = users.map((u: any) => 
-      u.id === userId ? { ...u, status: 'rejected' } : u
-    )
-    localStorage.setItem('registeredUsers', JSON.stringify(updatedUsers))
-    setRegisteredUsers(updatedUsers)
-    alert('User registration rejected.')
-  }
-
-  const pendingUsers = registeredUsers.filter(u => u.status === 'pending')
-  const approvedUsers = registeredUsers.filter(u => u.status === 'approved')
+  const newUsers = getNewUsers()
 
   return (
     <div className="app-container">
@@ -113,11 +109,14 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
             </div>
           </div>
 
-          {/* User Management - Pending Approvals */}
-          {pendingUsers.length > 0 && (
-            <div className="card" style={{ border: '2px solid var(--warning-color)' }}>
-              <div className="card-header" style={{ backgroundColor: '#fff3cd', color: '#856404' }}>
-                ⚠️ Pending User Registrations ({pendingUsers.length})
+          {/* New Registered People (Last 7 Days) */}
+          {newUsers.length > 0 && (
+            <div className="card" style={{ border: '2px solid var(--primary-color)' }}>
+              <div className="card-header" style={{ backgroundColor: '#e0f2fe', color: '#0369a1' }}>
+                🎉 New Registered Users ({newUsers.length})
+                <span style={{ fontSize: '13px', fontWeight: 400, marginLeft: '8px' }}>
+                  - Last 7 days
+                </span>
               </div>
               <table className="table">
                 <thead>
@@ -126,34 +125,21 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
                     <th>Email</th>
                     <th>Role</th>
                     <th>Registered</th>
-                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pendingUsers.map((user) => (
+                  {newUsers.map((user) => (
                     <tr key={user.id}>
-                      <td style={{ fontWeight: 500 }}>{user.name}</td>
+                      <td style={{ fontWeight: 500 }}>
+                        {user.name} <span style={{ color: 'var(--primary-color)', fontSize: '12px' }}>✨ NEW</span>
+                      </td>
                       <td>{user.email}</td>
                       <td>
-                        <span className="badge badge-active">{user.role}</span>
+                        <span className={`badge ${user.role === 'admin' ? 'badge-planning' : 'badge-active'}`}>
+                          {user.role === 'admin' ? '👑 Admin' : '🔬 Researcher'}
+                        </span>
                       </td>
                       <td style={{ fontSize: '13px', color: '#6b7280' }}>{user.registeredAt}</td>
-                      <td>
-                        <button 
-                          className="btn btn-primary btn-small" 
-                          onClick={() => handleApproveUser(user.id)}
-                          style={{ marginRight: '8px' }}
-                        >
-                          ✓ Approve
-                        </button>
-                        <button 
-                          className="btn btn-outline btn-small" 
-                          onClick={() => handleRejectUser(user.id)}
-                          style={{ color: 'var(--danger-color)', borderColor: 'var(--danger-color)' }}
-                        >
-                          ✗ Reject
-                        </button>
-                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -161,12 +147,14 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
             </div>
           )}
 
-          {/* Registered Users */}
+          {/* All Registered Users */}
           <div className="card">
             <div className="card-header">
-              Registered Users ({registeredUsers.length})
+              All Registered Users ({registeredUsers.length})
               <span style={{ fontSize: '13px', fontWeight: 400, marginLeft: '12px', color: '#6b7280' }}>
-                Approved: {approvedUsers.length} | Pending: {pendingUsers.length}
+                Total: {registeredUsers.length} | 
+                Admins: {registeredUsers.filter(u => u.role === 'admin').length} | 
+                Researchers: {registeredUsers.filter(u => u.role === 'researcher').length}
               </span>
             </div>
             {registeredUsers.length > 0 ? (
@@ -176,7 +164,6 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
                     <th>Name</th>
                     <th>Email</th>
                     <th>Role</th>
-                    <th>Status</th>
                     <th>Registered</th>
                   </tr>
                 </thead>
@@ -186,11 +173,8 @@ export default function AdminDashboard({ user, onLogout }: AdminDashboardProps) 
                       <td style={{ fontWeight: 500 }}>{user.name}</td>
                       <td>{user.email}</td>
                       <td>
-                        <span className="badge badge-active">{user.role}</span>
-                      </td>
-                      <td>
-                        <span className={`badge badge-${user.status === 'approved' ? 'active' : user.status === 'pending' ? 'planning' : 'completed'}`}>
-                          {user.status === 'approved' ? '✓ Approved' : user.status === 'pending' ? '⏳ Pending' : '✗ Rejected'}
+                        <span className={`badge ${user.role === 'admin' ? 'badge-planning' : 'badge-active'}`}>
+                          {user.role === 'admin' ? '👑 Admin' : '🔬 Researcher'}
                         </span>
                       </td>
                       <td style={{ fontSize: '13px', color: '#6b7280' }}>{user.registeredAt}</td>
